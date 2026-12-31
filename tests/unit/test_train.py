@@ -340,6 +340,18 @@ def test_cli_train_distinguishes_empty_task_from_no_task(env, monkeypatch, args)
         run.assert_not_called()
 
 
+def test_cli_train_reports_no_trainable_tasks(env, monkeypatch):
+    run = Mock()
+    monkeypatch.setattr(train, "run", run)
+
+    r = CliRunner().invoke(app, ["train"])
+
+    assert r.exit_code == 0
+    assert "no trainable tasks yet" in r.output
+    assert "distill status" in r.output
+    run.assert_not_called()
+
+
 def test_cli_train_rejects_unknown_and_other(env):
     db, _ = env
     cap(db, "x")

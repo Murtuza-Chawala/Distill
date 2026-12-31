@@ -69,6 +69,9 @@ def _train(cfg, task, force, auto) -> None:
             ids = [row["id"]]
         else:
             ids = [t["id"] for t in train.trainable(db)]
+            if not ids:
+                out.print("no trainable tasks yet; see `distill status`")
+                return
         try:
             for tid in ids:
                 with busy(out, "Training…"):
