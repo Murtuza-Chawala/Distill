@@ -152,6 +152,22 @@ def test_init_picks_model_that_fits(env, monkeypatch):
     assert config.load().model == "qwen2.5-coder-1.5b"
 
 
+@pytest.mark.parametrize(
+    ("gb", "expected_model", "expected_repo"),
+    [
+        (16, "qwen2.5-coder-3b", "mlx-community/Qwen2.5-Coder-3B-Instruct-8bit"),
+        (32, "qwen3-4b", "mlx-community/Qwen3-4B-Instruct-2507-8bit"),
+    ],
+)
+def test_init_picks_best_8bit_model(env, monkeypatch, gb, expected_model, expected_repo):
+    small_mac(monkeypatch, gb)
+    r = run(app, ["init", "--yes", "--precision", "8bit"])
+    assert r.exit_code == 0, r.output
+    cfg = config.load()
+    assert (cfg.model, cfg.precision) == (expected_model, "8bit")
+    assert env == [expected_repo]
+
+
 def test_init_rejects_too_big(env, monkeypatch):
     small_mac(monkeypatch, 8)
     r = run(app, ["init", "-y", "--model", "qwen2.5-coder-7b"])
