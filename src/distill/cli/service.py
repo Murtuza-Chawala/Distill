@@ -6,6 +6,7 @@ import httpx
 import typer
 from rich.console import Console
 from rich.prompt import Confirm
+from rich.text import Text
 
 from distill import config, proxy, service, store
 from distill.cli.init import ask_apps
@@ -80,7 +81,7 @@ def start(
             if system == "Linux"
             else str(config.home() / "proxy.log")
         )
-        out.print(f"[red]proxy didn't come up; see {logs}[/red]")
+        out.print(Text(f"proxy didn't come up; see {logs}", style="red"))
         raise typer.Exit(1)
     out.print(f"capture proxy running on http://localhost:{port}")
     if names := service.proxy_env():  # never the values: a proxy URL can have a password in it

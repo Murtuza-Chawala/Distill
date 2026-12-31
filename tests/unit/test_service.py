@@ -688,6 +688,32 @@ def test_start_explains_a_proxy_that_wont_load(claude, mocked_start, monkeypatch
     assert not claude.exists()  # nothing pointed at a proxy that isn't there
 
 
+@pytest.mark.parametrize(
+    ("system", "folder", "expected"),
+    [
+        ("Darwin", "demo[blue]", "demo[blue]/proxy.log"),
+        ("Darwin", "work[/red]", "work[/red]/proxy.log"),
+        ("Darwin", "plain", "plain/proxy.log"),
+        ("Linux", "plain", f"`journalctl --user -u {service.SYSTEMD_UNIT}`"),
+    ],
+)
+def test_start_timeout_preserves_literal_log_hint(mocked_start, monkeypatch, system, folder, expected):
+    from typer.testing import CliRunner
+
+    from distill import config
+    from distill.cli import app
+    from distill.cli import service as cli
+
+    monkeypatch.setenv("DISTILL_HOME", folder)
+    monkeypatch.setattr(config, "load", lambda: config.Config())
+    monkeypatch.setattr(cli.platform, "system", lambda: system)
+    monkeypatch.setattr(cli, "wait_up", lambda port: False)
+    result = CliRunner().invoke(app, ["start", "--yes"])
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert f"proxy didn't come up; see {expected}" in " ".join(result.output.split())
+
+
 def test_start_carries_on_when_only_the_trainer_fails(claude, mocked_start, monkeypatch):
     from typer.testing import CliRunner
 
