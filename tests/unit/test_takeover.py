@@ -59,7 +59,7 @@ def fake_model(monkeypatch):
     )
 
     def gen(repo, adapter, msgs, max_tokens, precision):
-        calls.append((str(adapter), msgs[0]["content"], os.environ.get("HF_HUB_OFFLINE"), max_tokens))
+        calls.append((adapter.as_posix(), msgs[0]["content"], os.environ.get("HF_HUB_OFFLINE"), max_tokens))
         return "Fix the parser"
 
     monkeypatch.setattr(engine, "generate", gen)
@@ -100,7 +100,7 @@ def test_run_reads_the_whole_piped_diff_with_indentation(env, fake_model):
     assert r.stdout.strip() == "Fix the parser"
     assert len(fake_model) == 1
     model_id, prompt, version, max_new = fake_model[0]
-    assert model_id.replace("\\", "/") == "/a1"
+    assert model_id == "/a1"
     assert prompt == diff
     assert version == "1" and max_new == train.MAX_NEW
 
@@ -406,7 +406,7 @@ def test_hook_never_installs_a_partly_written_message(repo, tmp_path):
 def test_export_writes_the_approved_run(env, fake_model, monkeypatch, tmp_path):
     db, tid = env
     done = []
-    monkeypatch.setattr(engine, "fuse", lambda repo, adapter, to: done.append((repo, str(adapter), to)))
+    monkeypatch.setattr(engine, "fuse", lambda repo, adapter, to: done.append((repo, adapter.as_posix(), to)))
     evaluated(db, tid, 1)
     R.invoke(app, ["approve", "commit-message"])
     out = tmp_path / "m"
@@ -435,7 +435,7 @@ def test_export_reports_existing_directory_literally(env, monkeypatch, tmp_path)
 
 def test_export_without_approval_uses_latest_run(env, monkeypatch, tmp_path):
     done = []
-    monkeypatch.setattr(engine, "fuse", lambda repo, adapter, to: done.append(str(adapter)))
+    monkeypatch.setattr(engine, "fuse", lambda repo, adapter, to: done.append(adapter.as_posix()))
     assert R.invoke(app, ["export", "commit-message", "-o", str(tmp_path / "m")]).exit_code == 0
     assert done == ["/a2"]
 
