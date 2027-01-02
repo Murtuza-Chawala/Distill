@@ -455,6 +455,23 @@ def test_export_reports_existing_directory_literally(env, monkeypatch, tmp_path)
     assert marker.read_text() == "original"
 
 
+@pytest.mark.parametrize(
+    "message",
+    ["export failed: adapter[backup]", "export failed: bad [/missing]", "export failed: plain"],
+)
+def test_export_reports_merge_failure_literally(env, monkeypatch, tmp_path, message):
+    def fail_merge(*args):
+        raise RuntimeError(message)
+
+    monkeypatch.setattr(engine, "fuse", fail_merge)
+    result = R.invoke(app, ["export", "commit-message", "--out", str(tmp_path / "model")])
+
+    assert result.exit_code == 1
+    assert message in Text.from_ansi(result.stderr).plain
+    assert "wrote " not in result.output
+    assert not (tmp_path / "model").exists()
+
+
 def test_export_without_approval_uses_latest_run(env, monkeypatch, tmp_path):
     done = []
     monkeypatch.setattr(engine, "fuse", lambda repo, adapter, to: done.append(adapter.as_posix()))

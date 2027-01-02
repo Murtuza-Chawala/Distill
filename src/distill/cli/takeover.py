@@ -192,6 +192,6 @@ def export(
         with busy(out, f"Writing {to}…"):
             engine.fuse(r["base_model"], Path(r["adapter_path"]), to)
     except RuntimeError as e:
-        out.print(f"[red]{e}[/red]")
+        out.print(Text(str(e), style="red"))
         raise typer.Exit(1) from None
     print(f"wrote {to} ({'a transformers' if engine.CUDA else 'an mlx-lm'} model directory)")
