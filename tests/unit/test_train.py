@@ -352,6 +352,20 @@ def test_cli_train_reports_no_trainable_tasks(env, monkeypatch):
     run.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "message", ["Cannot load demo[red]", "Cannot load demo[/red]", "Cannot load demo plain"]
+)
+def test_cli_train_prints_error_literally(env, monkeypatch, message):
+    monkeypatch.setattr(train, "trainable", Mock(return_value=[{"id": 7}]))
+    run = Mock(side_effect=RuntimeError(message))
+    monkeypatch.setattr(train, "run", run)
+    r = CliRunner().invoke(app, ["train"])
+    assert r.exit_code == 1
+    assert isinstance(r.exception, SystemExit)
+    assert message in r.output.splitlines()
+    run.assert_called_once()
+
+
 def test_cli_train_rejects_unknown_and_other(env):
     db, _ = env
     cap(db, "x")

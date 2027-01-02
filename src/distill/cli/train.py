@@ -80,7 +80,7 @@ def _train(cfg, task, force, auto) -> None:
                     with busy(out, "Testing on held-out examples…"):
                         evals.evaluate(db, cfg, tid, log=out.print)
         except RuntimeError as e:
-            out.print(f"[red]{e}[/red]")
+            out.print(Text(str(e), style="red"))
             raise typer.Exit(1) from None
     finally:
         db.close()
